@@ -47,12 +47,8 @@ public class AuthService {
             throw new IllegalArgumentException("El nombre de usuario '" + request.getUsername() + "' ya está registrado.");
         }
 
+        // El registro público siempre asigna el rol CLIENTE para evitar escalamiento de privilegios
         Rol rolAsignado = Rol.CLIENTE;
-        if (request.getRol() != null && !request.getRol().isBlank()) {
-            try {
-                rolAsignado = Rol.valueOf(request.getRol().toUpperCase());
-            } catch (IllegalArgumentException ignored) {}
-        }
 
         Usuario nuevo = Usuario.builder()
                 .username(request.getUsername().trim())

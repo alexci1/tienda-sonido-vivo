@@ -54,15 +54,18 @@ public class SecurityConfig {
                         // Productos: GET lectura pública o autenticada
                         .requestMatchers(HttpMethod.GET, "/api/productos/**").permitAll()
 
-                        // Productos: Crear y eliminar restringido a ADMIN y VENDEDOR
+                        // Productos: Crear, editar y eliminar restringido a ADMIN y VENDEDOR
                         .requestMatchers(HttpMethod.POST, "/api/productos").hasAnyRole("ADMINISTRADOR", "VENDEDOR")
+                        .requestMatchers(HttpMethod.PUT, "/api/productos/**").hasAnyRole("ADMINISTRADOR", "VENDEDOR")
                         .requestMatchers(HttpMethod.DELETE, "/api/productos/**").hasAnyRole("ADMINISTRADOR", "VENDEDOR")
 
-                        // Pedidos: Crear pedido para cualquier usuario autenticado (Cliente, Admin)
+                        // Pedidos: Crear pedido y consultar mis-pedidos para cualquier usuario autenticado
                         .requestMatchers(HttpMethod.POST, "/api/pedidos").authenticated()
-                        // Pedidos: Listar y gestionar para ADMIN y VENDEDOR
+                        .requestMatchers(HttpMethod.GET, "/api/pedidos/mis-pedidos").authenticated()
+                        // Pedidos: Listar todos, actualizar y eliminar para ADMIN y VENDEDOR
                         .requestMatchers(HttpMethod.GET, "/api/pedidos/**").hasAnyRole("ADMINISTRADOR", "VENDEDOR")
                         .requestMatchers(HttpMethod.PUT, "/api/pedidos/**").hasAnyRole("ADMINISTRADOR", "VENDEDOR")
+                        .requestMatchers(HttpMethod.DELETE, "/api/pedidos/**").hasAnyRole("ADMINISTRADOR", "VENDEDOR")
 
                         // Usuarios: Listado completo solo para ADMINISTRADOR
                         .requestMatchers("/api/usuarios/**").hasRole("ADMINISTRADOR")
@@ -78,8 +81,14 @@ public class SecurityConfig {
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
-        // Permite la conexión desde Vite React local (5173 / 3000)
-        configuration.setAllowedOrigins(List.of("http://localhost:5173", "http://localhost:3000", "http://127.0.0.1:5173"));
+        // Permite la conexión desde Vite React local (5173 / 3000) y Nginx Docker (80)
+        configuration.setAllowedOrigins(List.of(
+                "http://localhost:5173",
+                "http://localhost:3000",
+                "http://127.0.0.1:5173",
+                "http://localhost",
+                "http://127.0.0.1"
+        ));
         configuration.setAllowedMethods(Arrays.asList("GET", "POST", "PUT", "DELETE", "OPTIONS", "PATCH"));
         configuration.setAllowedHeaders(Arrays.asList("Authorization", "Content-Type", "Accept", "X-Requested-With"));
         configuration.setAllowCredentials(true);

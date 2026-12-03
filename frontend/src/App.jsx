@@ -17,21 +17,25 @@ import Nosotros from './pages/About';
 import Contacto from './pages/Contact';
 import AdminCrud from './pages/Admin';
 import Categories from './pages/Categories.jsx';
+import MisPedidos from './pages/MisPedidos.jsx';
 
 function App() {
   const [productos, setProductos] = useState(productosIniciales);
 
+  const cargarProductos = async () => {
+    try {
+      const data = await apiProductos.obtenerTodos();
+      if (Array.isArray(data) && data.length > 0) {
+        setProductos(data);
+      }
+    } catch (err) {
+      console.warn('No se pudo actualizar el catálogo desde el backend:', err.message);
+    }
+  };
+
   // Cargar productos desde el Backend Spring Boot si está disponible
   useEffect(() => {
-    apiProductos.obtenerTodos()
-      .then((data) => {
-        if (Array.isArray(data) && data.length > 0) {
-          setProductos(data);
-        }
-      })
-      .catch((err) => {
-        console.warn('Backend desconectado, usando catálogo local:', err.message);
-      });
+    cargarProductos();
   }, []);
 
   // 1. Cargar el carrito desde localStorage al iniciar la app
@@ -93,20 +97,28 @@ function App() {
   const totalCarrito = carrito.reduce((suma, item) => suma + item.precio * item.cantidad, 0);
 
   const agregarProductoCatalogo = async (nuevoProd) => {
-    try {
-      const prodBackend = await apiProductos.crearOActualizar(nuevoProd);
-      setProductos((actuales) => [...actuales, prodBackend || nuevoProd]);
-    } catch {
-      setProductos((actuales) => [...actuales, { ...nuevoProd, id: Date.now() }]);
+    const prodBackend = await apiProductos.crearOActualizar(nuevoProd);
+    if (prodBackend) {
+      setProductos((actuales) => {
+        const existe = actuales.some((p) => (p.codigo || p.id) === prodBackend.codigo);
+        return existe
+          ? actuales.map((p) => ((p.codigo || p.id) === prodBackend.codigo ? prodBackend : p))
+          : [...actuales, prodBackend];
+      });
+    }
+  };
+
+  const actualizarProductoCatalogo = async (codigo, prodEditado) => {
+    const prodBackend = await apiProductos.actualizar(codigo, prodEditado);
+    if (prodBackend) {
+      setProductos((actuales) =>
+        actuales.map((p) => ((p.codigo || p.id) === codigo ? prodBackend : p))
+      );
     }
   };
 
   const eliminarProductoCatalogo = async (identificador) => {
-    try {
-      await apiProductos.eliminar(identificador);
-    } catch (err) {
-      console.warn('Eliminación local:', err.message);
-    }
+    await apiProductos.eliminar(identificador);
     setProductos((actuales) => actuales.filter((p) => (p.codigo || p.id) !== identificador));
   };
 
@@ -164,11 +176,20 @@ function App() {
                   onEliminar={eliminarDelCarrito}
                   onActualizarCantidad={actualizarCantidadCarrito}
                   onVaciar={vaciarCarrito}
+                  onCompraConfirmada={cargarProductos}
                 />
               </RutaProtegida>
             }
           />
           <Route path="/cart" element={<Navigate to="/carrito" replace />} />
+          <Route
+            path="/mis-pedidos"
+            element={
+              <RutaProtegida rolesPermitidos={['Cliente', 'Administrador']}>
+                <MisPedidos />
+              </RutaProtegida>
+            }
+          />
 
           {/* === PANEL ADMIN: Solo Administrador y Vendedor === */}
           <Route
@@ -178,6 +199,7 @@ function App() {
                 <AdminCrud
                   productos={productos}
                   onAgregar={agregarProductoCatalogo}
+                  onActualizar={actualizarProductoCatalogo}
                   onEliminar={eliminarProductoCatalogo}
                 />
               </RutaProtegida>

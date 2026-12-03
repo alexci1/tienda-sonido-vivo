@@ -51,6 +51,24 @@ public class ProductoController {
         }
     }
 
+    @PutMapping("/{codigo}")
+    @Operation(summary = "Actualizar un producto existente por código (Solo Administrador y Vendedor)")
+    public ResponseEntity<?> actualizar(
+            @PathVariable String codigo,
+            @Valid @RequestBody Producto producto) {
+        if (!productoService.existe(codigo)) {
+            return ResponseEntity.notFound().build();
+        }
+        try {
+            producto.setCodigo(codigo);
+            Producto actualizado = productoService.guardar(producto);
+            return ResponseEntity.ok(actualizado);
+        } catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                    .body(Map.of("error", "Error al actualizar producto", "mensaje", e.getMessage()));
+        }
+    }
+
     @DeleteMapping("/{codigo}")
     @Operation(summary = "Eliminar un producto por código (Solo Administrador y Vendedor)")
     public ResponseEntity<?> eliminar(@PathVariable String codigo) {

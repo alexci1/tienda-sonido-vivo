@@ -1,7 +1,9 @@
 // src/utils/api.js
 // Cliente HTTP centralizado para consumir el backend Spring Boot con soporte de Token JWT
 
-const API_BASE_URL = 'http://localhost:8080/api';
+const API_BASE_URL =
+  (typeof import.meta !== 'undefined' && import.meta.env?.VITE_API_URL) ||
+  'http://localhost:8080/api';
 
 export function obtenerToken() {
   return localStorage.getItem('sonido_vivo_token');
@@ -39,6 +41,10 @@ export async function apiFetch(endpoint, options = {}) {
 
     // Control de sesión vencida o no autorizada
     if (respuesta.status === 401) {
+      if (endpoint.startsWith('/auth/')) {
+        const errorJson = await respuesta.json().catch(() => null);
+        throw new Error(errorJson?.error || errorJson?.mensaje || 'Credenciales incorrectas (401)');
+      }
       eliminarToken();
       if (!window.location.pathname.includes('/login')) {
         window.location.href = '/login?sesionExpirada=true';
@@ -72,6 +78,11 @@ export const apiProductos = {
       method: 'POST',
       body: JSON.stringify(producto),
     }),
+  actualizar: (codigo, producto) =>
+    apiFetch(`/productos/${codigo}`, {
+      method: 'PUT',
+      body: JSON.stringify(producto),
+    }),
   eliminar: (codigo) =>
     apiFetch(`/productos/${codigo}`, {
       method: 'DELETE',
@@ -83,6 +94,7 @@ export const apiProductos = {
 // ==========================================
 export const apiPedidos = {
   obtenerTodos: () => apiFetch('/pedidos'),
+  obtenerMisPedidos: () => apiFetch('/pedidos/mis-pedidos'),
   obtenerPorId: (id) => apiFetch(`/pedidos/${id}`),
   crearPedido: (pedido) =>
     apiFetch('/pedidos', {
@@ -93,6 +105,10 @@ export const apiPedidos = {
     apiFetch(`/pedidos/${id}/estado`, {
       method: 'PUT',
       body: JSON.stringify({ estado: nuevoEstado }),
+    }),
+  eliminar: (id) =>
+    apiFetch(`/pedidos/${id}`, {
+      method: 'DELETE',
     }),
 };
 

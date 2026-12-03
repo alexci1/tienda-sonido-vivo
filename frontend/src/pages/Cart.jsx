@@ -3,9 +3,16 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { apiPedidos } from '../utils/api.js';
 
-export default function Cart({ carrito, total, onEliminar, onActualizarCantidad, onVaciar }) {
+export default function Cart({
+  carrito,
+  total,
+  onEliminar,
+  onActualizarCantidad,
+  onVaciar,
+  onCompraConfirmada
+}) {
   const [paso, setPaso] = useState('carrito'); // 'carrito' | 'checkout' | 'confirmacion'
-  
+
   // Datos del formulario de compra
   const [metodoEntrega, setMetodoEntrega] = useState('despacho'); // 'despacho' | 'retiro'
   const [datosEnvio, setDatosEnvio] = useState({
@@ -21,6 +28,8 @@ export default function Cart({ carrito, total, onEliminar, onActualizarCantidad,
 
   const [metodoPago, setMetodoPago] = useState('webpay'); // 'webpay' | 'transferencia'
   const [pedidoRealizado, setPedidoRealizado] = useState(null);
+  const [procesando, setProcesando] = useState(false);
+  const [errorCheckout, setErrorCheckout] = useState('');
 
   const handleInputChange = (e) => {
     setDatosEnvio({ ...datosEnvio, [e.target.name]: e.target.value });
@@ -31,11 +40,11 @@ export default function Cart({ carrito, total, onEliminar, onActualizarCantidad,
 
   const handleFinalizarCompra = async (e) => {
     e.preventDefault();
+    setErrorCheckout('');
+    setProcesando(true);
 
-    // Generar objeto del pedido final
+    // Payload de orden que será validado y persistido en MySQL por el Backend Spring Boot
     const nuevoPedido = {
-      id: 'SV-' + Math.floor(100000 + Math.random() * 900000),
-      fecha: new Date().toLocaleDateString('es-CL'),
       clienteNombre: datosEnvio.nombre,
       clienteEmail: datosEnvio.email,
       clienteRut: datosEnvio.rut,
@@ -46,30 +55,28 @@ export default function Cart({ carrito, total, onEliminar, onActualizarCantidad,
       itemsJson: JSON.stringify(carrito),
       metodoEntrega,
       metodoPago,
-      total: totalFinal,
-      estado: 'En preparación',
-      seguimiento: 'STK-' + Math.floor(10000000 + Math.random() * 90000000)
+      total: totalFinal
     };
 
-    // Intentar persistir en Backend Spring Boot
     try {
       const pedidoCreado = await apiPedidos.crearPedido(nuevoPedido);
-      if (pedidoCreado) {
-        setPedidoRealizado({ ...pedidoCreado, cliente: datosEnvio });
-      } else {
-        setPedidoRealizado({ ...nuevoPedido, cliente: datosEnvio });
+      if (!pedidoCreado || !pedidoCreado.id) {
+        throw new Error('El servidor no confirmó el registro del pedido.');
       }
-    } catch {
-      setPedidoRealizado({ ...nuevoPedido, cliente: datosEnvio });
+
+      setPedidoRealizado({ ...pedidoCreado, cliente: datosEnvio });
+      onVaciar();
+      if (onCompraConfirmada) {
+        await onCompraConfirmada();
+      }
+      setPaso('confirmacion');
+    } catch (err) {
+      setErrorCheckout(
+        err.message || 'No se pudo registrar tu compra en el servidor. Tu carrito no fue modificado.'
+      );
+    } finally {
+      setProcesando(false);
     }
-
-    // Respaldo en localStorage
-    const pedidosAnteriores = JSON.parse(localStorage.getItem('pedidos_sonido_vivo') || '[]');
-    localStorage.setItem('pedidos_sonido_vivo', JSON.stringify([{ ...nuevoPedido, cliente: datosEnvio }, ...pedidosAnteriores]));
-
-    // Vaciar el carrito
-    onVaciar();
-    setPaso('confirmacion');
   };
 
   if (paso === 'confirmacion' && pedidoRealizado) {
@@ -401,14 +408,28 @@ export default function Cart({ carrito, total, onEliminar, onActualizarCantidad,
                 <span className="text-primary">${totalFinal.toLocaleString("es-CL")}</span>
               </div>
 
-              <button type="submit" className="btn btn-success w-100 btn-lg fw-bold mb-2">
-                Confirmar y Pagar
+              {errorCheckout && (
+                <div className="alert alert-danger py-2 mb-3" role="alert">
+                  {errorCheckout}
+                </div>
+              )}
+
+              <button
+                type="submit"
+                className="btn btn-success w-100 btn-lg fw-bold mb-2"
+                disabled={procesando}
+              >
+                {procesando ? 'Registrando compra...' : 'Confirmar y Pagar'}
               </button>
 
               <button
                 type="button"
                 className="btn btn-outline-secondary w-100"
-                onClick={() => setPaso('carrito')}
+                disabled={procesando}
+                onClick={() => {
+                  setErrorCheckout('');
+                  setPaso('carrito');
+                }}
               >
                 ← Volver al Carrito
               </button>

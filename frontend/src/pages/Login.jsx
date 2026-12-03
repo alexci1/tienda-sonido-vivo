@@ -4,7 +4,6 @@ import { useNavigate } from "react-router-dom";
 import {
   iniciarSesion,
   registrarUsuario,
-  inicializarUsuarios,
   obtenerSesion
 } from "../auth/auth.js";
 
@@ -33,10 +32,7 @@ export default function Login() {
       setError("Tu sesión ha expirado o no es válida. Por favor, vuelve a iniciar sesión.");
     }
 
-    // 1. Inicializar los datos por defecto al montar
-    inicializarUsuarios();
-
-    // 2. Redirigir automáticamente si ya existe una sesión activa
+    // 1. Redirigir automáticamente si ya existe una sesión JWT activa
     const sesionActual = obtenerSesion();
     if (sesionActual) {
       if (sesionActual.rol === "Administrador" || sesionActual.rol === "Vendedor") {

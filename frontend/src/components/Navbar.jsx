@@ -36,6 +36,9 @@ export default function Navbar({ cantidadCarrito }) {
           <li><NavLink to="/categories">CATÁLOGO</NavLink></li>
           <li><NavLink to="/nosotros">NOSOTROS</NavLink></li>
           <li><NavLink to="/contacto">CONTACTO</NavLink></li>
+          {sesion && !esPersonalInterno && (
+            <li><NavLink to="/mis-pedidos">MIS PEDIDOS</NavLink></li>
+          )}
         </ul>
 
         <div className="nav-actions-modern">
