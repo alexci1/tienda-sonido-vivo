@@ -13,9 +13,12 @@ lines.append('-- Script de Carga de Datos Iniciales - Tienda Sonido Vivo')
 lines.append('-- Base de Datos: sonido_vivo')
 lines.append('-- ============================================================\n')
 
-lines.append('-- 1. USUARIOS INICIALES')
-lines.append('-- Los usuarios base (admin, vendedor, cliente) son creados automáticamente por DataLoader.java')
-lines.append('-- al iniciar el backend usando BCryptPasswordEncoder real (sin hashes estáticos).\n')
+lines.append('-- 1. USUARIOS INICIALES (Hashes BCrypt reales generados con BCryptPasswordEncoder)')
+lines.append('-- Contraseñas de prueba: admin123, vendedor123, cliente123')
+lines.append("INSERT IGNORE INTO usuarios (username, password, nombre, rol) VALUES")
+lines.append("('admin', '$2a$10$XpKw/BBGtGmWKQJ3uMtP0OdW2Sw8Cz6Sx0u90I7ieiblJ1wZd7QCe', 'Administrador General', 'ADMINISTRADOR'),")
+lines.append("('vendedor', '$2a$10$l4sAESylNj5DOkApPojpVuJbAkjD.GZjO/85WNYpJEQMc.rzpcqAC', 'Juan Vendedor', 'VENDEDOR'),")
+lines.append("('cliente', '$2a$10$8SDx3n4MpQvUuHO377NiAOmzDyI/zWFK2RXMJLO2j6iqN508zDtJW', 'Pedro Cliente', 'CLIENTE');\n")
 
 lines.append('-- 2. PRODUCTOS INICIALES (51 Instrumentos y Equipos de Audio)')
 for p in prods:
@@ -28,7 +31,15 @@ for p in prods:
     line = f"INSERT IGNORE INTO productos (codigo, nombre, marca, modelo, categoria, descripcion, imagen, precio, stock) VALUES ('{p['codigo']}', '{nom}', '{marca}', '{mod}', '{cat}', '{desc}', '{img}', {p['precio']}, {p['stock']});"
     lines.append(line)
 
-create_table_sql = """CREATE TABLE IF NOT EXISTS productos (
+create_table_sql = """CREATE TABLE IF NOT EXISTS usuarios (
+    id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    username VARCHAR(60) NOT NULL UNIQUE,
+    password VARCHAR(255) NOT NULL,
+    nombre VARCHAR(120) NOT NULL,
+    rol VARCHAR(30) NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS productos (
     codigo VARCHAR(50) NOT NULL PRIMARY KEY,
     nombre VARCHAR(150) NOT NULL,
     marca VARCHAR(80),

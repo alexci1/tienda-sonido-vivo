@@ -3,7 +3,15 @@
 -- Base de Datos: sonido_vivo
 -- ============================================================
 
--- 1. USUARIOS INICIALES
+-- 1. USUARIOS INICIALES (Hashes BCrypt reales generados con BCryptPasswordEncoder)
+CREATE TABLE IF NOT EXISTS usuarios (
+    id BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    username VARCHAR(60) NOT NULL UNIQUE,
+    password VARCHAR(255) NOT NULL,
+    nombre VARCHAR(120) NOT NULL,
+    rol VARCHAR(30) NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS productos (
     codigo VARCHAR(50) NOT NULL PRIMARY KEY,
     nombre VARCHAR(150) NOT NULL,
@@ -16,8 +24,11 @@ CREATE TABLE IF NOT EXISTS productos (
     stock INT NOT NULL
 );
 
--- Los usuarios base (admin, vendedor, cliente) son creados automáticamente por DataLoader.java
--- al iniciar el backend usando BCryptPasswordEncoder real (sin hashes estáticos).
+-- Contraseñas de prueba: admin123, vendedor123, cliente123
+INSERT IGNORE INTO usuarios (username, password, nombre, rol) VALUES
+('admin', '$2a$10$XpKw/BBGtGmWKQJ3uMtP0OdW2Sw8Cz6Sx0u90I7ieiblJ1wZd7QCe', 'Administrador General', 'ADMINISTRADOR'),
+('vendedor', '$2a$10$l4sAESylNj5DOkApPojpVuJbAkjD.GZjO/85WNYpJEQMc.rzpcqAC', 'Juan Vendedor', 'VENDEDOR'),
+('cliente', '$2a$10$8SDx3n4MpQvUuHO377NiAOmzDyI/zWFK2RXMJLO2j6iqN508zDtJW', 'Pedro Cliente', 'CLIENTE');
 
 -- 2. PRODUCTOS INICIALES (51 Instrumentos y Equipos de Audio)
 INSERT IGNORE INTO productos (codigo, nombre, marca, modelo, categoria, descripcion, imagen, precio, stock) VALUES ('GA001', 'Guitarra Acústica Folk', 'Yamaha', 'F310', 'Guitarras Acústicas', 'Tapa de abeto, aros y fondo de meranti. Ideal para iniciantes.', 'https://i.ebayimg.com/images/g/hv4AAeSwJKtpFodI/s-l1200.jpg', 129990, 8);

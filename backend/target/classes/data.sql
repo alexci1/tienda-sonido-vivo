@@ -3,9 +3,12 @@
 -- Base de Datos: sonido_vivo
 -- ============================================================
 
--- 1. USUARIOS INICIALES
--- Los usuarios base (admin, vendedor, cliente) son creados automáticamente por DataLoader.java
--- al iniciar el backend usando BCryptPasswordEncoder real (sin hashes estáticos).
+-- 1. USUARIOS INICIALES (Hashes BCrypt reales generados con BCryptPasswordEncoder)
+-- Contraseñas de prueba: admin123, vendedor123, cliente123
+INSERT IGNORE INTO usuarios (username, password, nombre, rol) VALUES
+('admin', '$2a$10$XpKw/BBGtGmWKQJ3uMtP0OdW2Sw8Cz6Sx0u90I7ieiblJ1wZd7QCe', 'Administrador General', 'ADMINISTRADOR'),
+('vendedor', '$2a$10$l4sAESylNj5DOkApPojpVuJbAkjD.GZjO/85WNYpJEQMc.rzpcqAC', 'Juan Vendedor', 'VENDEDOR'),
+('cliente', '$2a$10$8SDx3n4MpQvUuHO377NiAOmzDyI/zWFK2RXMJLO2j6iqN508zDtJW', 'Pedro Cliente', 'CLIENTE');
 
 -- 2. PRODUCTOS INICIALES (51 Instrumentos y Equipos de Audio)
 INSERT IGNORE INTO productos (codigo, nombre, marca, modelo, categoria, descripcion, imagen, precio, stock) VALUES ('GA001', 'Guitarra Acústica Folk', 'Yamaha', 'F310', 'Guitarras Acústicas', 'Tapa de abeto, aros y fondo de meranti. Ideal para iniciantes.', 'https://i.ebayimg.com/images/g/hv4AAeSwJKtpFodI/s-l1200.jpg', 129990, 8);
